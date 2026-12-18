@@ -1,1 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Такси По Пути</title>
+  <meta name="description" content="Удобный заказ такси по Верхнему и Нижнему Уфалею без посредников и лишней регистрации.">
+  <meta property="og:title" content="Такси По Пути">
+  <meta property="og:description" content="Удобный заказ такси по Верхнему и Нижнему Уфалею без посредников и лишней регистрации.">
+  <meta name="theme-color" content="#090d16">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --glass-bg: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(255, 255, 255, 0.22);
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 15% 10%, rgba(250, 204, 21, 0.14) 0%, transparent 40%),
+                  radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+                  linear-gradient(160deg, #090d16 0%, #111827 50%, #0b1322 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-top: 1px solid var(--glass-highlight);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 4px 2px;
+    }
+
+    .logo {
+      font-size: 21px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .role-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .role-btn:active {
+      transform: scale(0.96);
+    }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(234, 179, 8, 0.08));
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .install-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .install-info img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+
+    .install-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .install-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #facc15, #eab308);
+      color: #090d16;
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.25);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-info {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      font-size: 13px;
+      width: auto;
+      border-radius: 11px;
+    }
+
+    input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      color: var(--text-main);
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-test {
+      background: rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .badge-active {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .badge-closed {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .offer-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .order-item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .order-item.assigned {
+      border-color: rgba(34, 197, 94, 0.6);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .admin-panel {
+      display: none;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(14, 116, 144, 0.18);
+    }
+
+    .admin-divider {
+      border-top: 1px solid rgba(56, 189, 248, 0.25);
+      margin: 12px 0;
+      padding-top: 12px;
+    }
+
+    .sbp-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .sbp-bank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 91, 255, 0.25);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo" id="appLogo">🚕 Такси По Пути</div>
+      <button class="role-btn" id="toggleRoleBtn" onclick="switchRole()">Я водитель 🚕</button>
+    </header>
+
+    <!-- Админ-панель управления режимом, ценой смены и активацией водителей -->
+    <div class="glass-card admin-panel" id="adminPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-weight:700; font-size:14px; color:#7dd3fc;">⚙ УПРАВЛЕНИЕ ОПЛАТОЙ СМЕН</span>
+        <button onclick="hideAdminPanel()" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:13px; margin-bottom:10px;">
+        Текущий режим: <strong id="adminModeText">Загрузка...</strong>
+      </div>
+      <button class="btn btn-success btn-sm" style="width:100%;" id="togglePaidModeBtn" onclick="togglePaidMode()">Переключить режим</button>
+
+      <div class="admin-divider">
+        <div style="font-size:12px; color:#bae6fd; margin-bottom:6px; font-weight:600;">💰 Стоимость смены на 24 часа (₽):</div>
+        <div style="display:flex; gap:8px;">
+          <input type="number" inputmode="numeric" id="adminPriceInput" placeholder="100" style="margin-bottom:0; padding:10px 12px; font-size:14px;">
+          <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="saveShiftPrice()">Сохранить</button>
+        </div>
+      </div>
+
+      <div class="admin-divider">
+        <div style="font-size:12px; color:#bae6fd; margin-bottom:6px; font-weight:600;">⚡ Открыть смену водителю на 24ч (после СБП):</div>
+        <div style="display:flex; gap:8px;">
+          <input type="tel" id="adminDriverPhoneInput" placeholder="79001234567" style="margin-bottom:0; padding:10px 12px; font-size:14px;">
+          <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="activateDriver24h()">+24ч</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Баннер установки PWA -->
+    <div class="install-banner" id="installBanner">
+      <div class="install-info">
+        <img src="icon-192.png" alt="Такси По Пути">
+        <div>
+          <div class="install-title">Установить Такси По Пути</div>
+          <div class="install-sub">Быстрый вызов с экрана</div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="installBtn">Скачать</button>
+    </div>
+
+    <!-- ЭКРАН ПАССАЖИРА -->
+    <div id="passengerView">
+      <div class="glass-card" id="createOrderCard">
+        <input type="text" id="fromInput" placeholder="Откуда забрать (улица, дом)">
+        <input type="text" id="toInput" placeholder="Куда едем">
+        <input type="tel" id="passPhoneInput" placeholder="Ваш телефон (например: 89001234567)">
+        <input type="text" id="commentInput" placeholder="Комментарий (необязательно)">
+        <button class="btn btn-primary" id="createOrderBtn" onclick="createOrder()">Найти машину</button>
+      </div>
+
+      <div class="glass-card hidden" id="activeOrderCard">
+        <div class="section-title">
+          <span><span class="pulse-dot"></span>ВАШ МАРШРУТ</span>
+          <span id="passSyncTime" style="font-size:11px; font-weight:500; text-transform:none;">онлайн</span>
+        </div>
+        <div id="orderRouteText" style="font-size:16px; font-weight:700; margin-bottom:6px;"></div>
+        <div id="orderCommentText" style="font-size:13px; color:var(--text-muted); margin-bottom:14px;"></div>
+
+        <div id="offersWaitingBlock">
+          <div style="font-size:14px; color:var(--accent); margin-bottom:12px;">⏳ Ждем предложения цены от водителей...</div>
+          <div id="offersList"></div>
+        </div>
+
+        <div id="assignedDriverBlock" class="hidden" style="background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.45); border-radius:14px; padding:14px; margin-bottom:14px;">
+          <div style="font-weight:800; color:#4ade80; font-size:16px; margin-bottom:6px;">✅ Машина назначена!</div>
+          <div id="assignedDriverInfo" style="font-size:14px; line-height:1.5; margin-bottom:12px;"></div>
+          <a id="callDriverLink" href="tel:" class="btn btn-success">📞 Позвонить водителю</a>
+        </div>
+
+        <button class="btn btn-danger" onclick="cancelOrder()">Отменить / Новый заказ</button>
+      </div>
+    </div>
+
+    <div id="driverView" class="hidden">
+      <div class="glass-card" id="driverLoginCard">
+        <div class="section-title">Вход для водителя</div>
+        <input type="tel" id="drvPhoneInput" placeholder="Телефон (без пробелов, с 7)">
+        <input type="text" id="drvNameInput" placeholder="Ваше имя">
+        <input type="text" id="drvCarInput" placeholder="Автомобиль и номер (например: Белая Гранта А123БВ)">
+        <button class="btn btn-primary" onclick="loginDriver()">Войти на линию</button>
+      </div>
+
+      <div id="driverDashboard" class="hidden">
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:12px;">
+            <div>
+              <div id="drvProfileName" style="font-weight:800; font-size:17px;"></div>
+              <div id="drvProfileCar" style="font-size:13px; color:var(--text-muted); margin-top:2px;"></div>
+            </div>
+            <span id="drvStatusBadge" class="badge badge-test">Тестовый режим</span>
+          </div>
+
+          <div id="paymentBox" class="hidden sbp-box">
+            <div class="sbp-bank-pill">🏦 СБП • Озон Банк</div>
+            <div style="font-size:14px; font-weight:700; color:#f8fafc; margin-bottom:4px;">
+              Доступ на линию (24 часа) — <span id="driverShiftPriceText">100</span> ₽
+            </div>
+            <div style="font-size:13px; color:#cbd5e1; line-height:1.45; margin-bottom:10px;">
+              Переведите <strong id="driverShiftPriceHint">100 ₽</strong> по СБП в <strong>Озон Банк</strong>:<br>
+              Номер: <strong style="color:#facc15;">+7 982 304-44-20</strong> • Получатель: <strong>Роман М.</strong>
+            </div>
+            <button class="btn btn-primary" id="copySbpBtn" style="margin-bottom:8px;" onclick="copySbpPhone()">📋 Скопировать номер: +7 982 304-44-20</button>
+            <div id="payPhoneHint" style="font-size:12px; color:var(--text-muted); text-align:center;">
+              В комментарии к переводу укажите ваш номер телефона
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-info btn-sm" style="flex:1;" id="soundWakeBtn" onclick="enableSoundAndWake()">🔔 Включить звук и не гасить экран</button>
+            <button class="btn btn-info btn-sm" onclick="playNotifySound()">🔊 Тест</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-title">
+            <span><span class="pulse-dot"></span>АКТИВНЫЕ ЗАКАЗЫ</span>
+            <span id="lastSyncTime" style="font-size:11px; font-weight:500; text-transform:none;">обновление...</span>
+          </div>
+          <div id="driverOrdersList">
+            <div style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Загрузка заказов...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://jthhozapmaidfaxzymot.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_RND815WEYEH8k65_pkiDWQ_IXpkbrdE';
+    const ADMIN_PHONE = '79823044420';
+    const SBP_PHONE_RAW = '+79823044420';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentRole = localStorage.getItem('taxi_role') || 'passenger';
+    let currentOrderId = localStorage.getItem('taxi_order_id') || null;
+    let driverProfile = JSON.parse(localStorage.getItem('taxi_driver') || 'null');
+    let isPaidMode = false;
+    let shiftPrice = Number(localStorage.getItem('taxi_shift_price')) || 100;
+    let isShiftActive = false;
+    let knownOrderIds = new Set();
+    let isFirstOrdersLoad = true;
+    let soundEnabled = false;
+    let wakeLock = null;
+    let logoClicks = 0;
+
+    function normalizePhone(raw) {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (d.length === 11 && d.startsWith('8')) return '7' + d.slice(1);
+      if (d.length === 10) return '7' + d;
+      return d;
+    }
+
+    function copySbpPhone() {
+      const btn = document.getElementById('copySbpBtn');
+      const done = () => {
+        btn.textContent = '✅ Номер скопирован!';
+        btn.className = 'btn btn-success';
+        setTimeout(() => {
+          btn.textContent = '📋 Скопировать номер: +7 982 304-44-20';
+          btn.className = 'btn btn-primary';
+        }, 2500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(SBP_PHONE_RAW).then(done).catch(() => {
+          fallbackCopy(SBP_PHONE_RAW);
+          done();
+        });
+      } else {
+        fallbackCopy(SBP_PHONE_RAW);
+        done();
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function playNotifySound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+          gain.gain.setValueAtTime(0.25, now + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.46);
+        });
+      } catch (e) {}
+    }
+
+    async function enableSoundAndWake() {
+      soundEnabled = true;
+      playNotifySound();
+      const btn = document.getElementById('soundWakeBtn');
+      btn.textContent = '✅ Звук включен, экран активен';
+      btn.style.background = 'rgba(34, 197, 94, 0.2)';
+      btn.style.color = '#4ade80';
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('appLogo').addEventListener('click', () => {
+      logoClicks++;
+      if (logoClicks >= 5) {
+        logoClicks = 0;
+        localStorage.setItem('taxi_admin_unlocked', '1');
+        document.getElementById('adminPanel').style.display = 'block';
+      }
+    });
+
+    function hideAdminPanel() {
+      document.getElementById('adminPanel').style.display = 'none';
+      localStorage.removeItem('taxi_admin_unlocked');
+    }
+
+    function checkAdminVisibility() {
+      const unlocked = localStorage.getItem('taxi_admin_unlocked') === '1';
+      const isOwner = driverProfile && normalizePhone(driverProfile.phone) === ADMIN_PHONE;
+      if (unlocked || isOwner) {
+        document.getElementById('adminPanel').style.display = 'block';
+      }
+    }
+
+    async function loadAppSettings() {
+      const { data } = await db.from('app_settings').select('*').eq('id', 1).maybeSingle();
+      if (data) {
+        isPaidMode = Boolean(data.paid_mode);
+        if (typeof data.shift_price === 'number' && data.shift_price > 0) {
+          shiftPrice = data.shift_price;
+          localStorage.setItem('taxi_shift_price', String(shiftPrice));
+        }
+        updateModeUI();
+      } else {
+        updateModeUI();
+      }
+    }
+
+    async function togglePaidMode() {
+      const nextMode = !isPaidMode;
+      const { error } = await db.from('app_settings').upsert({ id: 1, paid_mode: nextMode });
+      if (!error) {
+        isPaidMode = nextMode;
+        updateModeUI();
+        if (driverProfile) await checkDriverShift();
+        await pollAllData();
+      }
+    }
+
+    async function saveShiftPrice() {
+      const input = document.getElementById('adminPriceInput');
+      const val = parseInt(input.value, 10);
+      if (!val || val <= 0) {
+        alert('Укажите корректную сумму в рублях (например: 100 или 150).');
+        return;
+      }
+      shiftPrice = val;
+      localStorage.setItem('taxi_shift_price', String(shiftPrice));
+      updateModeUI();
+
+      // Пробуем сохранить в колонку shift_price в Supabase (если колонка есть, обновится у всех устройств)
+      const { error } = await db.from('app_settings').upsert({ id: 1, paid_mode: isPaidMode, shift_price: shiftPrice });
+      if (error) {
+        // Если колонка shift_price ещё не добавлена в таблицу app_settings, создадим её автоматически или уведомим
+        alert(`Сумма ${shiftPrice} ₽ применена! Если хотите, чтобы новая цена мгновенно менялась и на телефонах других водителей, выполните в SQL Editor:
+ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS shift_price INTEGER DEFAULT 100;`);
+      } else {
+        alert(`Стоимость смены обновлена: ${shiftPrice} ₽ за 24 часа!`);
+      }
+    }
+
+    async function activateDriver24h() {
+      const input = document.getElementById('adminDriverPhoneInput');
+      const phone = normalizePhone(input.value);
+      if (phone.length < 11) {
+        alert('Введите корректный номер телефона водителя (11 цифр).');
+        return;
+      }
+      const activeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const { error } = await db.from('drivers').upsert({ phone, active_until: activeUntil }, { onConflict: 'phone' });
+      if (error) {
+        alert('Ошибка при активации: ' + error.message);
+        return;
+      }
+      input.value = '';
+      alert(`Смена для номера +${phone} успешно открыта на 24 часа!`);
+      if (driverProfile && normalizePhone(driverProfile.phone) === phone) {
+        await checkDriverShift();
+        await loadDriverOrders();
+      }
+    }
+
+    function updateModeUI() {
+      const modeText = document.getElementById('adminModeText');
+      const toggleBtn = document.getElementById('togglePaidModeBtn');
+      const priceInput = document.getElementById('adminPriceInput');
+      const drvPriceText = document.getElementById('driverShiftPriceText');
+      const drvPriceHint = document.getElementById('driverShiftPriceHint');
+
+      if (drvPriceText) drvPriceText.textContent = shiftPrice;
+      if (drvPriceHint) drvPriceHint.textContent = `${shiftPrice} ₽`;
+      if (priceInput && document.activeElement !== priceInput) {
+        priceInput.value = shiftPrice;
+      }
+
+      if (isPaidMode) {
+        modeText.textContent = `ПЛАТНЫЙ РЕЖИМ (${shiftPrice} ₽ / 24ч • СБП Озон)`;
+        modeText.style.color = '#facc15';
+        toggleBtn.textContent = 'Выключить оплату (включить Тест)';
+        toggleBtn.className = 'btn btn-danger btn-sm';
+      } else {
+        modeText.textContent = 'ТЕСТОВЫЙ РЕЖИМ (Бесплатно для всех)';
+        modeText.style.color = '#38bdf8';
+        toggleBtn.textContent = `Включить оплату смен (${shiftPrice} ₽ / 24ч)`;
+        toggleBtn.className = 'btn btn-success btn-sm';
+      }
+      updateDriverAccessUI();
+    }
+
+    function updateDriverAccessUI() {
+      const badge = document.getElementById('drvStatusBadge');
+      const payBox = document.getElementById('paymentBox');
+      if (!isPaidMode) {
+        badge.textContent = 'Тестовый режим';
+        badge.className = 'badge badge-test';
+        payBox.classList.add('hidden');
+      } else if (isShiftActive) {
+        badge.textContent = 'Смена активна';
+        badge.className = 'badge badge-active';
+        payBox.classList.add('hidden');
+      } else {
+        badge.textContent = 'Смена закрыта';
+        badge.className = 'badge badge-closed';
+        payBox.classList.remove('hidden');
+      }
+    }
+
+    function switchRole() {
+      currentRole = currentRole === 'passenger' ? 'driver' : 'passenger';
+      localStorage.setItem('taxi_role', currentRole);
+      applyRoleView();
+      pollAllData();
+    }
+
+    function applyRoleView() {
+      const passView = document.getElementById('passengerView');
+      const drvView = document.getElementById('driverView');
+      const btn = document.getElementById('toggleRoleBtn');
+      if (currentRole === 'driver') {
+        passView.classList.add('hidden');
+        drvView.classList.remove('hidden');
+        btn.textContent = 'Я пассажир 🙋‍♂️';
+        renderDriverState();
+      } else {
+        drvView.classList.add('hidden');
+        passView.classList.remove('hidden');
+        btn.textContent = 'Я водитель 🚕';
+        renderPassengerState();
+      }
+    }
+
+    // === ЛОГИКА ПАССАЖИРА ===
+    async function createOrder() {
+      const fromAddr = document.getElementById('fromInput').value.trim();
+      const toAddr = document.getElementById('toInput').value.trim();
+      const phone = normalizePhone(document.getElementById('passPhoneInput').value);
+      const comment = document.getElementById('commentInput').value.trim();
+
+      if (!fromAddr || !toAddr || phone.length < 11) {
+        alert('Пожалуйста, укажите адрес «Откуда», «Куда» и корректный номер телефона.');
+        return;
+      }
+
+      const btn = document.getElementById('createOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Создаём заказ...';
+
+      localStorage.setItem('taxi_pass_phone', phone);
+
+      const { data, error } = await db
+        .from('orders')
+        .insert([{
+          from_address: fromAddr,
+          to_address: toAddr,
+          passenger_phone: phone,
+          client_phone: phone,
+          comment: comment,
+          status: 'searching'
+        }])
+        .select()
+        .single();
+
+      btn.disabled = false;
+      btn.textContent = 'Найти машину';
+
+      if (error) {
+        alert('Ошибка базы данных: ' + error.message);
+        return;
+      }
+
+      currentOrderId = data.id;
+      localStorage.setItem('taxi_order_id', currentOrderId);
+      renderPassengerState();
+      loadMyOrder();
+    }
+
+    async function loadMyOrder() {
+      if (!currentOrderId) return;
+
+      const { data: order } = await db.from('orders').select('*').eq('id', currentOrderId).maybeSingle();
+      if (!order || order.status === 'cancelled') {
+        currentOrderId = null;
+        localStorage.removeItem('taxi_order_id');
+        renderPassengerState();
+        return;
+      }
+
+      const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const syncEl = document.getElementById('passSyncTime');
+      if (syncEl) syncEl.textContent = `обновлено в ${nowTime}`;
+
+      document.getElementById('createOrderCard').classList.add('hidden');
+      document.getElementById('activeOrderCard').classList.remove('hidden');
+      const fromVal = order.from_address || order.from_loc || '';
+      const toVal = order.to_address || order.to_loc || '';
+      document.getElementById('orderRouteText').textContent = `${fromVal} → ${toVal}`;
+      document.getElementById('orderCommentText').textContent = order.comment ? `💬 ${order.comment}` : '';
+
+      const { data: offers } = await db
+        .from('offers')
+        .select('*')
+        .eq('order_id', currentOrderId)
+        .order('created_at', { ascending: true });
+
+      if (order.status === 'assigned' && order.assigned_offer_id) {
+        const chosen = (offers || []).find(o => o.id === order.assigned_offer_id);
+        document.getElementById('offersWaitingBlock').classList.add('hidden');
+        document.getElementById('assignedDriverBlock').classList.remove('hidden');
+        if (chosen) {
+          document.getElementById('assignedDriverInfo').innerHTML =
+            `<strong>${chosen.driver_name}</strong> (${chosen.driver_car})<br>Стоимость: <strong>${chosen.price} ₽</strong> • Подача: <strong>${chosen.eta} мин</strong>`;
+          document.getElementById('callDriverLink').href = `tel:+${normalizePhone(chosen.driver_phone)}`;
+        }
+      } else {
+        document.getElementById('offersWaitingBlock').classList.remove('hidden');
+        document.getElementById('assignedDriverBlock').classList.add('hidden');
+        const list = document.getElementById('offersList');
+        const newHtml = (!offers || offers.length === 0) ? '' : offers.map(o => `
+          <div class="offer-card">
+            <div>
+              <div style="font-weight:700; font-size:15px;">${o.driver_name} • <span style="color:var(--accent);">${o.price} ₽</span></div>
+              <div style="font-size:12px; color:var(--text-muted);">${o.driver_car} • подача ${o.eta} мин</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="acceptOffer('${o.id}')">Выбрать</button>
+          </div>
+        `).join('');
+        if (list.innerHTML !== newHtml) {
+          list.innerHTML = newHtml;
+        }
+      }
+    }
+
+    async function acceptOffer(offerId) {
+      if (!currentOrderId) return;
+      await db.from('orders').update({ status: 'assigned', assigned_offer_id: offerId }).eq('id', currentOrderId);
+      loadMyOrder();
+    }
+
+    async function cancelOrder() {
+      if (currentOrderId) {
+        await db.from('orders').update({ status: 'cancelled' }).eq('id', currentOrderId);
+      }
+      currentOrderId = null;
+      localStorage.removeItem('taxi_order_id');
+      renderPassengerState();
+    }
+
+    function renderPassengerState() {
+      const savedPhone = localStorage.getItem('taxi_pass_phone');
+      if (savedPhone && !document.getElementById('passPhoneInput').value) {
+        document.getElementById('passPhoneInput').value = savedPhone;
+      }
+      if (currentOrderId) {
+        document.getElementById('createOrderCard').classList.add('hidden');
+        document.getElementById('activeOrderCard').classList.remove('hidden');
+      } else {
+        document.getElementById('createOrderCard').classList.remove('hidden');
+        document.getElementById('activeOrderCard').classList.add('hidden');
+      }
+    }
+
+    // === ЛОГИКА ВОДИТЕЛЯ ===
+    async function loginDriver() {
+      const phone = normalizePhone(document.getElementById('drvPhoneInput').value);
+      const name = document.getElementById('drvNameInput').value.trim();
+      const car = document.getElementById('drvCarInput').value.trim();
+
+      if (phone.length < 11 || !name || !car) {
+        alert('Заполните телефон (с 7), ваше имя и автомобиль с номером.');
+        return;
+      }
+
+      driverProfile = { phone, name, car };
+      localStorage.setItem('taxi_driver', JSON.stringify(driverProfile));
+
+      await db.from('drivers').upsert({ phone, name, car }, { onConflict: 'phone' });
+      checkAdminVisibility();
+      renderDriverState();
+      pollAllData();
+    }
+
+    async function checkDriverShift() {
+      if (!driverProfile) return;
+      const { data } = await db.from('drivers').select('active_until').eq('phone', driverProfile.phone).maybeSingle();
+      if (data && data.active_until) {
+        isShiftActive = new Date(data.active_until).getTime() > Date.now();
+      } else {
+        isShiftActive = false;
+      }
+      updateDriverAccessUI();
+    }
+
+    function renderDriverState() {
+      if (!driverProfile) {
+        document.getElementById('driverLoginCard').classList.remove('hidden');
+        document.getElementById('driverDashboard').classList.add('hidden');
+        return;
+      }
+      document.getElementById('driverLoginCard').classList.add('hidden');
+      document.getElementById('driverDashboard').classList.remove('hidden');
+      document.getElementById('drvProfileName').textContent = driverProfile.name;
+      document.getElementById('drvProfileCar').textContent = `${driverProfile.car} • +${driverProfile.phone}`;
+      document.getElementById('payPhoneHint').textContent = `В комментарии к переводу укажите ваш номер: +${driverProfile.phone}`;
+      updateDriverAccessUI();
+    }
+
+    async function loadDriverOrders() {
+      if (!driverProfile) return;
+
+      const { data: orders } = await db
+        .from('orders')
+        .select('*')
+        .in('status', ['searching', 'assigned'])
+        .order('created_at', { ascending: false })
+        .limit(25);
+
+      const { data: myOffers } = await db
+        .from('offers')
+        .select('*')
+        .eq('driver_phone', driverProfile.phone);
+
+      const myOffersByOrder = {};
+      (myOffers || []).forEach(of => { myOffersByOrder[of.order_id] = of; });
+
+      const visibleOrders = (orders || []).filter(ord => {
+        if (ord.status === 'searching') return true;
+        const myOf = myOffersByOrder[ord.id];
+        return ord.status === 'assigned' && myOf && ord.assigned_offer_id === myOf.id;
+      });
+
+      let hasNewOrder = false;
+      visibleOrders.forEach(ord => {
+        if (!knownOrderIds.has(ord.id)) {
+          knownOrderIds.add(ord.id);
+          if (!isFirstOrdersLoad && ord.status === 'searching') {
+            hasNewOrder = true;
+          }
+        }
+      });
+      isFirstOrdersLoad = false;
+
+      if (hasNewOrder && soundEnabled) {
+        playNotifySound();
+      }
+
+      const container = document.getElementById('driverOrdersList');
+      const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const syncEl = document.getElementById('lastSyncTime');
+      if (syncEl) syncEl.textContent = `обновлено в ${nowTime}`;
+
+      if (visibleOrders.length === 0) {
+        if (!container.querySelector('.empty-orders-msg')) {
+          container.innerHTML = '<div class="empty-orders-msg" style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>';
+        }
+        return;
+      }
+
+      const emptyMsg = container.querySelector('.empty-orders-msg');
+      if (emptyMsg) emptyMsg.remove();
+
+      const canBid = !isPaidMode || isShiftActive;
+      const activeOrderIds = new Set(visibleOrders.map(o => String(o.id)));
+
+      Array.from(container.querySelectorAll('.order-item')).forEach(el => {
+        const oid = el.getAttribute('data-order-id');
+        if (!activeOrderIds.has(oid)) {
+          el.remove();
+        }
+      });
+
+      visibleOrders.forEach(ord => {
+        const oid = String(ord.id);
+        const myOf = myOffersByOrder[ord.id];
+        const isWon = ord.status === 'assigned' && myOf && ord.assigned_offer_id === myOf.id;
+        const stateKey = isWon
+          ? `won_${myOf.id}`
+          : (myOf ? `offered_${myOf.id}` : `open_${canBid ? '1' : '0'}`);
+
+        let card = container.querySelector(`.order-item[data-order-id="${oid}"]`);
+        if (card && card.dataset.cardState === stateKey) {
+          return;
+        }
+
+        const fromVal = ord.from_address || ord.from_loc || '';
+        const toVal = ord.to_address || ord.to_loc || '';
+        const passPhoneVal = ord.passenger_phone || ord.client_phone || ord.phone || '';
+
+        const newCard = document.createElement('div');
+        newCard.className = isWon ? 'order-item assigned' : 'order-item';
+        newCard.setAttribute('data-order-id', oid);
+        newCard.dataset.cardState = stateKey;
+
+        if (isWon) {
+          newCard.innerHTML = `
+            <div style="color:#4ade80; font-weight:800; font-size:14px; margin-bottom:6px;">✅ ПАССАЖИР ВЫБРАЛ ВАС (${myOf.price} ₽)</div>
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromVal} → ${toVal}</div>
+            ${ord.comment ? `<div style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
+            <a href="tel:+${normalizePhone(passPhoneVal)}" class="btn btn-success">📞 Позвонить пассажиру (+${passPhoneVal})</a>
+          `;
+        } else if (myOf) {
+          newCard.innerHTML = `
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromVal} → ${toVal}</div>
+            ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
+            <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px;">
+              ⏳ Ваше предложение: ${myOf.price} ₽ (подача ${myOf.eta} мин) — ждём выбор пассажира
+            </div>
+          `;
+        } else if (canBid) {
+          newCard.innerHTML = `
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromVal} → ${toVal}</div>
+            ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
+            <div class="row-2">
+              <input type="number" inputmode="numeric" id="price_${oid}" placeholder="Цена (₽)" style="margin-bottom:8px;">
+              <input type="number" inputmode="numeric" id="eta_${oid}" placeholder="Подача (мин)" value="5" style="margin-bottom:8px;">
+            </div>
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="sendOffer('${oid}')">Предложить</button>
+          `;
+        } else {
+          newCard.innerHTML = `
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromVal} → ${toVal}</div>
+            ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
+            <div style="font-size:13px; color:#f87171;">Переведите ${shiftPrice} ₽ по СБП выше, чтобы предложить цену</div>
+          `;
+        }
+
+        if (card) {
+          card.replaceWith(newCard);
+        } else {
+          container.appendChild(newCard);
+        }
+      });
+    }
+
+    async function sendOffer(orderId) {
+      if (!driverProfile) return;
+      const priceInput = document.getElementById(`price_${orderId}`);
+      const etaInput = document.getElementById(`eta_${orderId}`);
+      const price = parseInt(priceInput ? priceInput.value : '', 10);
+      const eta = parseInt(etaInput ? etaInput.value : '', 10) || 5;
+
+      if (!price || price <= 0) {
+        alert('Укажите стоимость поездки в рублях.');
+        return;
+      }
+
+      const { error } = await db.from('offers').insert([{
+        order_id: orderId,
+        driver_phone: driverProfile.phone,
+        driver_name: driverProfile.name,
+        driver_car: driverProfile.car,
+        price,
+        eta
+      }]);
+
+      if (error) {
+        alert('Не удалось отправить предложение: ' + error.message);
+        return;
+      }
+
+      loadDriverOrders();
+    }
+
+    // === ЕДИНОЕ АВТООБНОВЛЕНИЕ ВСЕХ ДАННЫХ ===
+    async function pollAllData() {
+      await loadAppSettings();
+      if (currentRole === 'driver' && driverProfile) {
+        await checkDriverShift();
+        await loadDriverOrders();
+      } else if (currentRole === 'passenger' && currentOrderId) {
+        await loadMyOrder();
+      }
+    }
+
+    db.channel('realtime-all')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => pollAllData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, () => pollAllData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => pollAllData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => pollAllData())
+      .subscribe();
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pollAllData();
+      }
+    }, 3000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        pollAllData();
+      }
+    });
+
+    // Установка PWA
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'flex';
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then((reg) => reg.update());
+    }
+
+    checkAdminVisibility();
+    applyRoleView();
+    pollAllData();
+  </script>
+</body>
+</html>
