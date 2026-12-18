@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Такси По Пути</title>
-  <meta name="description" content="Удобный заказ такси по Верхнему и Нижнему Уфалею без посредников и лишней регистрации.">
+  <meta name="description" content="Удобный заказ такси">
   <meta property="og:title" content="Такси По Пути">
-  <meta property="og:description" content="Удобный заказ такси по Верхнему и Нижнему Уфалею без посредников и лишней регистрации.">
+  <meta property="og:description" content="Удобный заказ такси">
+  <meta property="og:image" content="icon-512.png">
   <meta name="theme-color" content="#0f172a">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -25,6 +26,7 @@
       --success: #22c55e;
       --danger: #ef4444;
       --info: #38bdf8;
+      --ozon: #005bff;
     }
 
     * {
@@ -156,15 +158,15 @@
       box-shadow: 0 6px 20px rgba(250, 204, 21, 0.25);
     }
 
-    .btn-ozon {
-      background: linear-gradient(135deg, #005bff, #0046cc);
-      color: #ffffff;
-      box-shadow: 0 6px 20px rgba(0, 91, 255, 0.35);
-    }
-
     .btn-success {
       background: linear-gradient(135deg, #22c55e, #16a34a);
       color: #fff;
+    }
+
+    .btn-ozon {
+      background: linear-gradient(135deg, #005bff, #0046c7);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(0, 91, 255, 0.3);
     }
 
     .btn-danger {
@@ -220,7 +222,6 @@
       border-radius: 99px;
       font-size: 12px;
       font-weight: 700;
-      white-space: nowrap;
     }
 
     .badge-test {
@@ -306,27 +307,31 @@
       <button class="role-btn" id="toggleRoleBtn" onclick="switchRole()">Я водитель 🚕</button>
     </header>
 
-    <!-- Админ-панель управления режимом -->
+    <!-- Админ-панель управления -->
     <div class="glass-card admin-panel" id="adminPanel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <span style="font-weight:700; font-size:14px; color:#7dd3fc;">⚙ УПРАВЛЕНИЕ ОПЛАТОЙ СМЕН</span>
         <button onclick="hideAdminPanel()" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
       </div>
-      <div style="font-size:13px; margin-bottom:12px;">
+      <div style="font-size:13px; margin-bottom:10px;">
         Текущий режим: <strong id="adminModeText">Загрузка...</strong>
       </div>
       <button class="btn btn-success btn-sm" style="width:100%; margin-bottom:14px;" id="togglePaidModeBtn" onclick="togglePaidMode()">Переключить режим</button>
 
-      <div style="font-size:13px; margin-bottom:6px; color:#cbd5e1;">💰 Стоимость смены на 24 часа (₽):</div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="number" id="adminShiftPriceInput" inputmode="numeric" placeholder="100" style="margin-bottom:0;">
-        <button class="btn btn-primary btn-sm" onclick="saveShiftPrice()">Сохранить</button>
+      <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:12px; margin-bottom:12px;">
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px; font-weight:600;">💰 Стоимость смены на 24 часа (₽):</div>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="adminShiftPriceInput" inputmode="numeric" placeholder="100" style="margin-bottom:0; padding:10px 12px;">
+          <button class="btn btn-primary btn-sm" onclick="saveShiftPrice()">Сохранить</button>
+        </div>
       </div>
 
-      <div style="font-size:13px; margin-bottom:6px; color:#cbd5e1;">⚡ Открыть смену водителю на 24ч:</div>
-      <div style="display:flex; gap:8px;">
-        <input type="tel" id="adminActivatePhoneInput" placeholder="79001234567" style="margin-bottom:0;">
-        <button class="btn btn-primary btn-sm" onclick="activateDriver24h()">+24ч</button>
+      <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:12px;">
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px; font-weight:600;">⚡ Открыть смену водителю на 24ч (после СБП):</div>
+        <div style="display:flex; gap:8px;">
+          <input type="tel" id="adminGrantPhoneInput" placeholder="79001234567" style="margin-bottom:0; padding:10px 12px;">
+          <button class="btn btn-primary btn-sm" onclick="grantDriverShift()">+24ч</button>
+        </div>
       </div>
     </div>
 
@@ -375,6 +380,7 @@
       </div>
     </div>
 
+    <!-- ЭКРАН ВОДИТЕЛЯ -->
     <div id="driverView" class="hidden">
       <div class="glass-card" id="driverLoginCard">
         <div class="section-title">Вход для водителя</div>
@@ -394,17 +400,13 @@
             <span id="drvStatusBadge" class="badge badge-test">Тестовый режим</span>
           </div>
 
-          <div id="paymentBox" class="hidden" style="background:rgba(0, 91, 255, 0.14); border:1px solid rgba(56, 189, 248, 0.4); border-radius:14px; padding:14px; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span style="font-weight:800; font-size:14px; color:#7dd3fc;">🏦 Оплата смены по СБП на Ozon Банк</span>
-              <span id="shiftPriceBadge" style="font-weight:800; color:#facc15; font-size:15px;">100 ₽ / 24ч</span>
-            </div>
+          <div id="paymentBox" class="hidden" style="background:rgba(0, 91, 255, 0.14); border:1px solid rgba(0, 91, 255, 0.45); border-radius:14px; padding:14px; margin-bottom:12px;">
+            <div style="font-weight:700; font-size:14px; color:#93c5fd; margin-bottom:6px;">🏦 Оплата смены по СБП на Ozon Банк, Роман М.</div>
             <div style="font-size:13px; color:#e2e8f0; margin-bottom:12px;">
-              Получатель: <strong>Роман М.</strong> (Ozon Банк)
+              Стоимость доступа на 24 часа: <strong id="shiftPriceLabel" style="color:#facc15;">100 ₽</strong>
             </div>
-            <button type="button" class="btn btn-ozon" id="openOzonBtn" onclick="payViaOzonSbp()">
-              💳 Оплатить <span id="shiftPriceBtnText">100 ₽</span> через Ozon Банк
-            </button>
+            <button class="btn btn-ozon" onclick="openOzonPay()">💳 Оплатить через Ozon Банк (<span id="shiftPriceBtnLabel">100 ₽</span>)</button>
+            <div id="ozonCopyHint" style="font-size:12px; color:#94a3b8; text-align:center; margin-top:8px;">Нажмите кнопку для перехода в Ozon Банк</div>
           </div>
 
           <div style="display:flex; gap:8px;">
@@ -418,22 +420,20 @@
             <span><span class="pulse-dot"></span>АКТИВНЫЕ ЗАКАЗЫ</span>
             <span id="lastSyncTime" style="font-size:11px; font-weight:500; text-transform:none;">обновление...</span>
           </div>
-          <div id="driverOrdersList"></div>
+          <div id="driverOrdersList">
+            <div style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    if ('caches' in window) {
-      caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    }
-
     const SUPABASE_URL = 'https://jthhozapmaidfaxzymot.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_RND815WEYEH8k65_pkiDWQ_IXpkbrdE';
     const ADMIN_PHONE = '79823044420';
-    const OZON_PAY_PHONE = '79823044420';
-    const AUTO_HIDE_MS = 30 * 60 * 1000;
+    const SBP_PHONE = '79823044420';
+    const THIRTY_MIN_MS = 30 * 60 * 1000;
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -441,7 +441,7 @@
     let currentOrderId = localStorage.getItem('taxi_order_id') || null;
     let driverProfile = JSON.parse(localStorage.getItem('taxi_driver') || 'null');
     let isPaidMode = false;
-    let shiftPrice = Number(localStorage.getItem('taxi_shift_price') || 100);
+    let shiftPrice = 100;
     let isShiftActive = false;
     let knownOrderIds = new Set();
     let isFirstOrdersLoad = true;
@@ -456,26 +456,16 @@
       return d;
     }
 
-    function getOrderAssignedTimestamp(order) {
-      if (order.assigned_at) return new Date(order.assigned_at).getTime();
-      const map = JSON.parse(localStorage.getItem('taxi_assigned_times') || '{}');
-      if (!map[order.id]) {
-        map[order.id] = Date.now();
-        localStorage.setItem('taxi_assigned_times', JSON.stringify(map));
+    function openOzonPay() {
+      try {
+        navigator.clipboard.writeText('+' + SBP_PHONE);
+      } catch (e) {}
+      const hint = document.getElementById('ozonCopyHint');
+      if (hint) {
+        hint.textContent = '✅ Открываем Ozon Банк (номер скопирован на случай ручного ввода)';
+        hint.style.color = '#4ade80';
       }
-      return map[order.id];
-    }
-
-    function payViaOzonSbp() {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText('+' + OZON_PAY_PHONE).catch(() => {});
-      }
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      if (isAndroid) {
-        window.location.href = 'intent://finance.ozon.ru/#Intent;scheme=https;package=ru.ozon.fintech.finance;S.browser_fallback_url=https%3A%2F%2Ffinance.ozon.ru%2F;end';
-      } else {
-        window.open('https://finance.ozon.ru/', '_blank');
-      }
+      window.location.href = 'https://finance.ozon.ru/';
     }
 
     function playNotifySound() {
@@ -539,7 +529,6 @@
         isPaidMode = Boolean(data.paid_mode);
         if (data.shift_price && Number(data.shift_price) > 0) {
           shiftPrice = Number(data.shift_price);
-          localStorage.setItem('taxi_shift_price', String(shiftPrice));
         }
         updateModeUI();
       }
@@ -557,32 +546,35 @@
     }
 
     async function saveShiftPrice() {
-      const val = parseInt(document.getElementById('adminShiftPriceInput').value, 10);
-      if (!val || val <= 0) {
-        alert('Укажите сумму в рублях (например: 100)');
+      const rawVal = parseInt(document.getElementById('adminShiftPriceInput').value, 10);
+      if (!rawVal || rawVal <= 0) {
+        alert('Укажите корректную сумму в рублях.');
         return;
       }
-      shiftPrice = val;
-      localStorage.setItem('taxi_shift_price', String(shiftPrice));
-      await db.from('app_settings').upsert({ id: 1, paid_mode: isPaidMode, shift_price: shiftPrice });
+      const { error } = await db.from('app_settings').upsert({ id: 1, paid_mode: isPaidMode, shift_price: rawVal });
+      if (error) {
+        alert('Ошибка сохранения цены: ' + error.message);
+        return;
+      }
+      shiftPrice = rawVal;
       updateModeUI();
-      alert(`Стоимость смены обновлена: ${shiftPrice} ₽`);
+      alert('Новая стоимость смены сохранена: ' + shiftPrice + ' ₽');
     }
 
-    async function activateDriver24h() {
-      const phone = normalizePhone(document.getElementById('adminActivatePhoneInput').value);
+    async function grantDriverShift() {
+      const phone = normalizePhone(document.getElementById('adminGrantPhoneInput').value);
       if (phone.length < 11) {
-        alert('Введите корректный номер телефона водителя (11 цифр)');
+        alert('Введите корректный номер водителя (например: 79001234567).');
         return;
       }
-      const next24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-      const { error } = await db.from('drivers').upsert({ phone, active_until: next24h }, { onConflict: 'phone' });
+      const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const { error } = await db.from('drivers').upsert({ phone, active_until: until }, { onConflict: 'phone' });
       if (error) {
-        alert('Ошибка при продлении смены: ' + error.message);
+        alert('Ошибка продления смены: ' + error.message);
         return;
       }
-      document.getElementById('adminActivatePhoneInput').value = '';
-      alert(`Смена для +${phone} открыта на 24 часа!`);
+      document.getElementById('adminGrantPhoneInput').value = '';
+      alert('Смена для +' + phone + ' открыта на 24 часа!');
       if (driverProfile && driverProfile.phone === phone) {
         await checkDriverShift();
       }
@@ -592,14 +584,13 @@
       const modeText = document.getElementById('adminModeText');
       const toggleBtn = document.getElementById('togglePaidModeBtn');
       const priceInput = document.getElementById('adminShiftPriceInput');
+
       if (priceInput && document.activeElement !== priceInput) {
         priceInput.value = shiftPrice;
       }
 
-      const badgePrice = document.getElementById('shiftPriceBadge');
-      const btnPriceText = document.getElementById('shiftPriceBtnText');
-      if (badgePrice) badgePrice.textContent = `${shiftPrice} ₽ / 24ч`;
-      if (btnPriceText) btnPriceText.textContent = `${shiftPrice} ₽`;
+      document.getElementById('shiftPriceLabel').textContent = shiftPrice + ' ₽';
+      document.getElementById('shiftPriceBtnLabel').textContent = shiftPrice + ' ₽';
 
       if (isPaidMode) {
         modeText.textContent = `ПЛАТНЫЙ РЕЖИМ (${shiftPrice} ₽ / 24ч)`;
@@ -657,6 +648,20 @@
       }
     }
 
+    function isOrderExpired30Min(ord) {
+      if (ord.status !== 'assigned') return false;
+      const refTime = ord.assigned_at || ord.updated_at || ord.created_at;
+      if (!refTime) return false;
+      return (Date.now() - new Date(refTime).getTime()) >= THIRTY_MIN_MS;
+    }
+
+    function getRemainingMinutes(ord) {
+      const refTime = ord.assigned_at || ord.updated_at || ord.created_at;
+      if (!refTime) return 30;
+      const passed = Date.now() - new Date(refTime).getTime();
+      return Math.max(1, Math.ceil((THIRTY_MIN_MS - passed) / 60000));
+    }
+
     // === ЛОГИКА ПАССАЖИРА ===
     async function createOrder() {
       const fromAddr = document.getElementById('fromInput').value.trim();
@@ -673,19 +678,12 @@
 
       const { data, error } = await db
         .from('orders')
-        .insert([{
-          from_address: fromAddr,
-          to_address: toAddr,
-          passenger_phone: phone,
-          client_phone: phone,
-          comment: comment,
-          status: 'searching'
-        }])
+        .insert([{ from_address: fromAddr, to_address: toAddr, passenger_phone: phone, comment, status: 'searching' }])
         .select()
         .single();
 
       if (error) {
-        alert('Ошибка базы данных: ' + (error.message || 'не удалось создать заказ'));
+        alert('Ошибка при создании заказа: ' + error.message);
         return;
       }
 
@@ -706,15 +704,12 @@
         return;
       }
 
-      if (order.status === 'assigned') {
-        const assignedTs = getOrderAssignedTimestamp(order);
-        if (Date.now() - assignedTs >= AUTO_HIDE_MS) {
-          await db.from('orders').update({ status: 'completed' }).eq('id', order.id);
-          currentOrderId = null;
-          localStorage.removeItem('taxi_order_id');
-          renderPassengerState();
-          return;
-        }
+      if (isOrderExpired30Min(order)) {
+        await db.from('orders').update({ status: 'completed' }).eq('id', currentOrderId);
+        currentOrderId = null;
+        localStorage.removeItem('taxi_order_id');
+        renderPassengerState();
+        return;
       }
 
       const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -723,10 +718,7 @@
 
       document.getElementById('createOrderCard').classList.add('hidden');
       document.getElementById('activeOrderCard').classList.remove('hidden');
-
-      const fromText = order.from_address || order.from_loc || '';
-      const toText = order.to_address || order.to_loc || '';
-      document.getElementById('orderRouteText').textContent = `${fromText} → ${toText}`;
+      document.getElementById('orderRouteText').textContent = `${order.from_address} → ${order.to_address}`;
       document.getElementById('orderCommentText').textContent = order.comment ? `💬 ${order.comment}` : '';
 
       const { data: offers } = await db
@@ -766,12 +758,11 @@
 
     async function acceptOffer(offerId) {
       if (!currentOrderId) return;
-      const nowIso = new Date().toISOString();
-      const map = JSON.parse(localStorage.getItem('taxi_assigned_times') || '{}');
-      map[currentOrderId] = Date.now();
-      localStorage.setItem('taxi_assigned_times', JSON.stringify(map));
-
-      await db.from('orders').update({ status: 'assigned', assigned_offer_id: offerId, assigned_at: nowIso }).eq('id', currentOrderId);
+      await db.from('orders').update({
+        status: 'assigned',
+        assigned_offer_id: offerId,
+        created_at: new Date().toISOString()
+      }).eq('id', currentOrderId);
       loadMyOrder();
     }
 
@@ -842,11 +833,11 @@
       updateDriverAccessUI();
     }
 
-    async function finishOrderByDriver(orderId) {
+    async function completeDriverOrder(orderId) {
       await db.from('orders').update({ status: 'completed' }).eq('id', orderId);
       const card = document.getElementById(`card_${orderId}`);
       if (card) card.remove();
-      await loadDriverOrders();
+      loadDriverOrders();
     }
 
     async function loadDriverOrders() {
@@ -857,7 +848,7 @@
         .select('*')
         .in('status', ['searching', 'assigned'])
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(25);
 
       const { data: myOffers } = await db
         .from('offers')
@@ -874,12 +865,9 @@
         } else if (ord.status === 'assigned') {
           const myOf = myOffersByOrder[ord.id];
           if (myOf && ord.assigned_offer_id === myOf.id) {
-            const assignedTs = getOrderAssignedTimestamp(ord);
-            const elapsed = Date.now() - assignedTs;
-            if (elapsed >= AUTO_HIDE_MS) {
+            if (isOrderExpired30Min(ord)) {
               db.from('orders').update({ status: 'completed' }).eq('id', ord.id);
             } else {
-              ord._minsLeft = Math.max(1, Math.ceil((AUTO_HIDE_MS - elapsed) / 60000));
               visibleOrders.push(ord);
             }
           }
@@ -906,26 +894,30 @@
       const syncEl = document.getElementById('lastSyncTime');
       if (syncEl) syncEl.textContent = `обновлено в ${nowTime}`;
 
-      const emptyMsg = container.querySelector('.empty-orders-msg');
       if (visibleOrders.length === 0) {
-        container.innerHTML = '<div class="empty-orders-msg" style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>';
+        container.innerHTML = '<div id="emptyOrdersPlaceholder" style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>';
         return;
-      } else if (emptyMsg) {
-        emptyMsg.remove();
       }
 
-      const canBid = !isPaidMode || isShiftActive;
-      const activeIds = new Set(visibleOrders.map(o => o.id));
+      const emptyEl = document.getElementById('emptyOrdersPlaceholder');
+      if (emptyEl) emptyEl.remove();
 
-      Array.from(container.querySelectorAll('.order-item')).forEach(el => {
-        const oid = el.getAttribute('data-order-id');
-        if (!activeIds.has(oid)) el.remove();
+      const canBid = !isPaidMode || isShiftActive;
+      const validIds = new Set(visibleOrders.map(o => `card_${o.id}`));
+
+      Array.from(container.children).forEach(child => {
+        if (!validIds.has(child.id)) {
+          child.remove();
+        }
       });
 
       visibleOrders.forEach(ord => {
         const myOf = myOffersByOrder[ord.id];
         const isWon = ord.status === 'assigned' && myOf && ord.assigned_offer_id === myOf.id;
-        const desiredState = isWon ? `won_${ord._minsLeft || 30}` : (myOf ? `offered_${myOf.id}` : (canBid ? 'open_bid' : 'closed_bid'));
+        const remMin = isWon ? getRemainingMinutes(ord) : 0;
+        const desiredState = isWon
+          ? `won_${myOf.id}_${remMin}`
+          : (myOf ? `offered_${myOf.id}` : (canBid ? 'open_bid' : 'closed_bid'));
 
         let card = document.getElementById(`card_${ord.id}`);
         if (card && card.dataset.cardState === desiredState) {
@@ -935,53 +927,41 @@
         if (!card) {
           card = document.createElement('div');
           card.id = `card_${ord.id}`;
-          card.setAttribute('data-order-id', ord.id);
           container.appendChild(card);
         }
 
         card.dataset.cardState = desiredState;
-        const fromText = ord.from_address || ord.from_loc || '';
-        const toText = ord.to_address || ord.to_loc || '';
-        const clientPhone = normalizePhone(ord.passenger_phone || ord.client_phone || ord.phone);
 
         if (isWon) {
           card.className = 'order-item assigned';
           card.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
               <span style="color:#4ade80; font-weight:800; font-size:14px;">✅ ПАССАЖИР ВЫБРАЛ ВАС (${myOf.price} ₽)</span>
-              <span style="font-size:11px; color:#86efac;">скроется через ${ord._minsLeft || 30} мин</span>
+              <span style="font-size:11px; color:#86efac;">исчезнет через ${remMin} мин</span>
             </div>
-            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromText} → ${toText}</div>
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${ord.from_address} → ${ord.to_address}</div>
             ${ord.comment ? `<div style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
-            <a href="tel:+${clientPhone}" class="btn btn-success" style="margin-bottom:8px;">📞 Позвонить пассажиру (+${clientPhone})</a>
-            <button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="finishOrderByDriver('${ord.id}')">Завершить поездку (убрать плашку)</button>
-          `;
-        } else if (myOf) {
-          card.className = 'order-item';
-          card.innerHTML = `
-            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromText} → ${toText}</div>
-            ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
-            <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px;">
-              ⏳ Ваше предложение: ${myOf.price} ₽ (подача ${myOf.eta} мин) — ждём выбор пассажира
-            </div>
-          `;
-        } else if (canBid) {
-          card.className = 'order-item';
-          card.innerHTML = `
-            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromText} → ${toText}</div>
-            ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
-            <div class="row-2">
-              <input type="number" inputmode="numeric" id="price_${ord.id}" placeholder="Цена (₽)" style="margin-bottom:8px;">
-              <input type="number" inputmode="numeric" id="eta_${ord.id}" placeholder="Подача (мин)" value="5" style="margin-bottom:8px;">
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="sendOffer('${ord.id}')">Предложить</button>
+            <a href="tel:+${normalizePhone(ord.passenger_phone)}" class="btn btn-success" style="margin-bottom:8px;">📞 Позвонить пассажиру (+${ord.passenger_phone})</a>
+            <button class="btn btn-info btn-sm" style="width:100%;" onclick="completeDriverOrder('${ord.id}')">✅ Завершить поездку</button>
           `;
         } else {
           card.className = 'order-item';
           card.innerHTML = `
-            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${fromText} → ${toText}</div>
+            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${ord.from_address} → ${ord.to_address}</div>
             ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
-            <div style="font-size:13px; color:#f87171;">Откройте смену выше, чтобы предложить цену</div>
+            ${myOf ? `
+              <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px;">
+                ⏳ Ваше предложение: ${myOf.price} ₽ (подача ${myOf.eta} мин) — ждём выбор пассажира
+              </div>
+            ` : (canBid ? `
+              <div class="row-2">
+                <input type="number" inputmode="numeric" id="price_${ord.id}" placeholder="Цена (₽)" style="margin-bottom:8px;">
+                <input type="number" inputmode="numeric" id="eta_${ord.id}" placeholder="Подача (мин)" value="5" style="margin-bottom:8px;">
+              </div>
+              <button class="btn btn-primary btn-sm" style="width:100%;" onclick="sendOffer('${ord.id}')">Предложить</button>
+            ` : `
+              <div style="font-size:13px; color:#f87171;">Откройте смену выше, чтобы предложить цену</div>
+            `)}
           `;
         }
       });
@@ -989,10 +969,10 @@
 
     async function sendOffer(orderId) {
       if (!driverProfile) return;
-      const priceEl = document.getElementById(`price_${orderId}`);
-      const etaEl = document.getElementById(`eta_${orderId}`);
-      const price = parseInt(priceEl ? priceEl.value : '', 10);
-      const eta = parseInt(etaEl ? etaEl.value : '', 10) || 5;
+      const priceInput = document.getElementById(`price_${orderId}`);
+      const etaInput = document.getElementById(`eta_${orderId}`);
+      const price = parseInt(priceInput ? priceInput.value : '0', 10);
+      const eta = parseInt(etaInput ? etaInput.value : '5', 10) || 5;
 
       if (!price || price <= 0) {
         alert('Укажите стоимость поездки в рублях.');
