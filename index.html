@@ -434,6 +434,7 @@
     const ADMIN_PHONE = '79823044420';
     const SBP_PHONE = '79823044420';
     const THIRTY_MIN_MS = 30 * 60 * 1000;
+    const ONE_HOUR_MS = 60 * 60 * 1000;
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -655,6 +656,23 @@
       return (Date.now() - new Date(refTime).getTime()) >= THIRTY_MIN_MS;
     }
 
+    function isSearchingOrderExpired1Hour(ord) {
+      if (ord.status !== 'searching') return false;
+      if (!ord.created_at) return false;
+      return (Date.now() - new Date(ord.created_at).getTime()) >= ONE_HOUR_MS;
+    }
+
+    function isOfferExpired1Hour(offer) {
+      if (!offer || !offer.created_at) return false;
+      return (Date.now() - new Date(offer.created_at).getTime()) >= ONE_HOUR_MS;
+    }
+
+    function getRemainingSearchingMinutes(ord) {
+      if (!ord.created_at) return 60;
+      const passed = Date.now() - new Date(ord.created_at).getTime();
+      return Math.max(1, Math.ceil((ONE_HOUR_MS - passed) / 60000));
+    }
+
     function getRemainingMinutes(ord) {
       const refTime = ord.assigned_at || ord.updated_at || ord.created_at;
       if (!refTime) return 30;
@@ -704,6 +722,14 @@
         return;
       }
 
+      if (isSearchingOrderExpired1Hour(order)) {
+        await db.from('orders').update({ status: 'cancelled' }).eq('id', currentOrderId);
+        currentOrderId = null;
+        localStorage.removeItem('taxi_order_id');
+        renderPassengerState();
+        return;
+      }
+
       if (isOrderExpired30Min(order)) {
         await db.from('orders').update({ status: 'completed' }).eq('id', currentOrderId);
         currentOrderId = null;
@@ -740,10 +766,18 @@
         document.getElementById('offersWaitingBlock').classList.remove('hidden');
         document.getElementById('assignedDriverBlock').classList.add('hidden');
         const list = document.getElementById('offersList');
-        if (!offers || offers.length === 0) {
+        const freshOffers = [];
+        for (const o of (offers || [])) {
+          if (isOfferExpired1Hour(o)) {
+            db.from('offers').delete().eq('id', o.id);
+          } else {
+            freshOffers.push(o);
+          }
+        }
+        if (freshOffers.length === 0) {
           list.innerHTML = '';
         } else {
-          list.innerHTML = offers.map(o => `
+          list.innerHTML = freshOffers.map(o => `
             <div class="offer-card">
               <div>
                 <div style="font-weight:700; font-size:15px;">${o.driver_name} • <span style="color:var(--accent);">${o.price} ₽</span></div>
@@ -856,12 +890,22 @@
         .eq('driver_phone', driverProfile.phone);
 
       const myOffersByOrder = {};
-      (myOffers || []).forEach(of => { myOffersByOrder[of.order_id] = of; });
+      for (const of of (myOffers || [])) {
+        if (isOfferExpired1Hour(of)) {
+          db.from('offers').delete().eq('id', of.id);
+        } else {
+          myOffersByOrder[of.order_id] = of;
+        }
+      }
 
       const visibleOrders = [];
       for (const ord of (orders || [])) {
         if (ord.status === 'searching') {
-          visibleOrders.push(ord);
+          if (isSearchingOrderExpired1Hour(ord)) {
+            db.from('orders').update({ status: 'cancelled' }).eq('id', ord.id);
+          } else {
+            visibleOrders.push(ord);
+          }
         } else if (ord.status === 'assigned') {
           const myOf = myOffersByOrder[ord.id];
           if (myOf && ord.assigned_offer_id === myOf.id) {
@@ -914,10 +958,10 @@
       visibleOrders.forEach(ord => {
         const myOf = myOffersByOrder[ord.id];
         const isWon = ord.status === 'assigned' && myOf && ord.assigned_offer_id === myOf.id;
-        const remMin = isWon ? getRemainingMinutes(ord) : 0;
+        const remMin = isWon ? getRemainingMinutes(ord) : getRemainingSearchingMinutes(ord);
         const desiredState = isWon
           ? `won_${myOf.id}_${remMin}`
-          : (myOf ? `offered_${myOf.id}` : (canBid ? 'open_bid' : 'closed_bid'));
+          : (myOf ? `offered_${myOf.id}_${remMin}` : (canBid ? `open_bid_${remMin}` : `closed_bid_${remMin}`));
 
         let card = document.getElementById(`card_${ord.id}`);
         if (card && card.dataset.cardState === desiredState) {
@@ -947,7 +991,10 @@
         } else {
           card.className = 'order-item';
           card.innerHTML = `
-            <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${ord.from_address} → ${ord.to_address}</div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
+              <div style="font-weight:700; font-size:16px;">${ord.from_address} → ${ord.to_address}</div>
+              <span style="font-size:11px; color:var(--text-muted); white-space:nowrap;">⏱ ${remMin} мин</span>
+            </div>
             ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
             ${myOf ? `
               <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px;">
