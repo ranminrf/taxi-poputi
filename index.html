@@ -441,6 +441,7 @@
     let currentRole = localStorage.getItem('taxi_role') || 'passenger';
     let currentOrderId = localStorage.getItem('taxi_order_id') || null;
     let driverProfile = JSON.parse(localStorage.getItem('taxi_driver') || 'null');
+    let hiddenDriverOrders = new Set(JSON.parse(localStorage.getItem('taxi_hidden_orders') || '[]'));
     let isPaidMode = false;
     let shiftPrice = 100;
     let isShiftActive = false;
@@ -449,6 +450,13 @@
     let soundEnabled = false;
     let wakeLock = null;
     let logoClicks = 0;
+
+    function rememberHiddenOrder(orderId) {
+      hiddenDriverOrders.add(String(orderId));
+      const arr = Array.from(hiddenDriverOrders).slice(-100);
+      hiddenDriverOrders = new Set(arr);
+      localStorage.setItem('taxi_hidden_orders', JSON.stringify(arr));
+    }
 
     function normalizePhone(raw) {
       const d = String(raw || '').replace(/\D/g, '');
@@ -868,10 +876,34 @@
     }
 
     async function completeDriverOrder(orderId) {
-      await db.from('orders').update({ status: 'completed' }).eq('id', orderId);
+      rememberHiddenOrder(orderId);
       const card = document.getElementById(`card_${orderId}`);
       if (card) card.remove();
-      loadDriverOrders();
+
+      const { error } = await db.from('orders').update({ status: 'completed' }).eq('id', orderId);
+      if (error) {
+        await db.from('orders').delete().eq('id', orderId);
+      }
+
+      const container = document.getElementById('driverOrdersList');
+      if (container && container.children.length === 0) {
+        container.innerHTML = '<div id="emptyOrdersPlaceholder" style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>';
+      }
+    }
+
+    async function dismissDriverOrder(orderId, offerId) {
+      rememberHiddenOrder(orderId);
+      const card = document.getElementById(`card_${orderId}`);
+      if (card) card.remove();
+
+      if (offerId) {
+        await db.from('offers').delete().eq('id', offerId);
+      }
+
+      const container = document.getElementById('driverOrdersList');
+      if (container && container.children.length === 0) {
+        container.innerHTML = '<div id="emptyOrdersPlaceholder" style="font-size:14px; color:var(--text-muted); text-align:center; padding:12px 0;">Пока нет свободных заказов. Ожидаем...</div>';
+      }
     }
 
     async function loadDriverOrders() {
@@ -900,6 +932,9 @@
 
       const visibleOrders = [];
       for (const ord of (orders || [])) {
+        if (hiddenDriverOrders.has(String(ord.id))) {
+          continue;
+        }
         if (ord.status === 'searching') {
           if (isSearchingOrderExpired1Hour(ord)) {
             db.from('orders').update({ status: 'cancelled' }).eq('id', ord.id);
@@ -997,15 +1032,19 @@
             </div>
             ${ord.comment ? `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">💬 ${ord.comment}</div>` : '<div style="margin-bottom:10px;"></div>'}
             ${myOf ? `
-              <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px;">
+              <div style="font-size:13px; color:var(--accent); font-weight:600; background:rgba(250,204,21,0.1); padding:10px; border-radius:10px; margin-bottom:8px;">
                 ⏳ Ваше предложение: ${myOf.price} ₽ (подача ${myOf.eta} мин) — ждём выбор пассажира
               </div>
+              <button class="btn btn-danger btn-sm" style="width:100%;" onclick="dismissDriverOrder('${ord.id}', '${myOf.id}')">✕ Отозвать и убрать заявку</button>
             ` : (canBid ? `
               <div class="row-2">
                 <input type="number" inputmode="numeric" id="price_${ord.id}" placeholder="Цена (₽)" style="margin-bottom:8px;">
                 <input type="number" inputmode="numeric" id="eta_${ord.id}" placeholder="Подача (мин)" value="5" style="margin-bottom:8px;">
               </div>
-              <button class="btn btn-primary btn-sm" style="width:100%;" onclick="sendOffer('${ord.id}')">Предложить</button>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary btn-sm" style="flex:1;" onclick="sendOffer('${ord.id}')">Предложить</button>
+                <button class="btn btn-danger btn-sm" onclick="dismissDriverOrder('${ord.id}', '')">Убрать</button>
+              </div>
             ` : `
               <div style="font-size:13px; color:#f87171;">Откройте смену выше, чтобы предложить цену</div>
             `)}
